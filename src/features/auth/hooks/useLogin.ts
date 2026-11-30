@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useLoginMutation } from "../api/authQueries";
 import { getDashboardRoute } from "../utils/getDashboardRoute";
@@ -25,8 +25,45 @@ const initialFormData: LoginFormData = {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function resolvePostLoginRoute(
+  redirectParam: string | null,
+  userData: unknown
+): string {
+  const defaultRoute = getDashboardRoute(userData as never);
+
+  if (!redirectParam) {
+    return defaultRoute;
+  }
+
+  const trimmed = redirectParam.trim();
+  const isSafeRelativePath =
+    trimmed.startsWith("/") && !trimmed.startsWith("//");
+
+  if (!isSafeRelativePath || trimmed.startsWith("/auth")) {
+    return defaultRoute;
+  }
+
+  // Only override default dashboard routing for customer checkout/shop/print return paths
+  const role =
+    userData && typeof userData === "object" && "role" in userData
+      ? String((userData as { role?: unknown }).role || "").toUpperCase()
+      : "";
+
+  const isCustomerReturn =
+    trimmed.startsWith("/customer") ||
+    trimmed.startsWith("/shop") ||
+    trimmed.startsWith("/print");
+
+  if (isCustomerReturn && (!role || role === "CUSTOMER" || role === "USER")) {
+    return trimmed;
+  }
+
+  return defaultRoute;
+}
+
 const useLogin = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const loginMutation = useLoginMutation();
 
   const [formData, setFormData] = useState<LoginFormData>(initialFormData);
@@ -119,7 +156,11 @@ const useLogin = () => {
       setFormData(initialFormData);
       setErrors({});
 
-      navigate(getDashboardRoute(response.data), { replace: true });
+      const targetRoute = resolvePostLoginRoute(
+        searchParams.get("redirect"),
+        response.data
+      );
+      navigate(targetRoute, { replace: true });
     } catch (error) {
       showFeedbackError(
         "form",

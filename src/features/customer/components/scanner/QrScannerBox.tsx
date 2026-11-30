@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Camera, CameraOff, QrCode, Search } from "lucide-react";
-import { extractShopCodeFromScan } from "../utils/parseShopCode";
+import { extractShopCodeFromScan } from "../../utils/parseShopCode";
+import { CustomerButton, CustomerInput } from "../ui";
 
 interface QrScannerBoxProps {
   onShopDetected: (shopCode: string) => void;
@@ -51,7 +52,6 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
     return () => stopCamera();
   }, []);
 
-  // Attach MediaStream AFTER <video> renders in the DOM
   useEffect(() => {
     if (!isCameraActive || !streamRef.current || !videoRef.current) return;
 
@@ -59,7 +59,9 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
     videoEl.srcObject = streamRef.current;
 
     videoEl.play().catch(() => {
-      setCameraError("Tap the video box or allow autoplay to start camera preview.");
+      setCameraError(
+        "Tap the video box or allow autoplay to start camera preview."
+      );
     });
 
     if (!window.BarcodeDetector) {
@@ -142,7 +144,6 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
 
   return (
     <div className="space-y-6">
-      {/* Camera Viewport */}
       <div className="overflow-hidden rounded-2xl border border-purple-200/80 bg-slate-950 p-4 text-white dark:border-slate-800">
         {isCameraActive ? (
           <div className="relative mx-auto aspect-square max-w-xs overflow-hidden rounded-xl border-2 border-purple-500 bg-black">
@@ -164,8 +165,8 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
               Scan the EasyPrint QR stand at the shop counter
             </p>
             <p className="mt-1 max-w-xs text-xs text-slate-400">
-              Automatically verifies shop name & address before letting you upload
-              files.
+              Automatically verifies shop name & address before letting you
+              upload files.
             </p>
           </div>
         )}
@@ -178,28 +179,27 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
 
         <div className="mt-4 flex justify-center">
           {isCameraActive ? (
-            <button
-              type="button"
+            <CustomerButton
+              variant="danger"
+              size="md"
               onClick={stopCamera}
-              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700"
+              leftIcon={<CameraOff className="h-4 w-4" />}
             >
-              <CameraOff className="h-4 w-4" />
               Stop Camera
-            </button>
+            </CustomerButton>
           ) : (
-            <button
-              type="button"
+            <CustomerButton
+              variant="primary"
+              size="md"
               onClick={startCameraScan}
-              className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-purple-600/30 transition hover:bg-purple-700"
+              leftIcon={<Camera className="h-4 w-4" />}
             >
-              <Camera className="h-4 w-4" />
               Open Camera Scanner
-            </button>
+            </CustomerButton>
           )}
         </div>
       </div>
 
-      {/* Divider */}
       <div className="relative flex items-center justify-center">
         <div className="h-px w-full bg-slate-200 dark:bg-slate-800" />
         <span className="bg-white px-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900">
@@ -208,26 +208,28 @@ const QrScannerBox = ({ onShopDetected }: QrScannerBoxProps) => {
         <div className="h-px w-full bg-slate-200 dark:bg-slate-800" />
       </div>
 
-      {/* Manual Shop Code Fallback */}
       <form onSubmit={handleManualSubmit} className="space-y-2.5">
         <div className="flex flex-col gap-2.5 sm:flex-row">
-          <input
+          <CustomerInput
             type="text"
+            mono
             value={manualInput}
             onChange={(e) => {
               setManualInput(e.target.value);
               setManualError(null);
             }}
             placeholder="e.g., ADMI-28B93"
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold uppercase tracking-wider text-slate-900 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal focus:border-purple-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="py-3 tracking-wider"
           />
-          <button
+          <CustomerButton
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-purple-700 dark:hover:bg-purple-800"
+            variant="dark"
+            size="md"
+            className="shrink-0 py-3"
+            leftIcon={<Search className="h-4 w-4" />}
           >
-            <Search className="h-4 w-4" />
             Verify Shop
-          </button>
+          </CustomerButton>
         </div>
 
         {manualError && (

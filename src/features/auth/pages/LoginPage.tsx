@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import LoginHeader from "../components/LoginHeader";
 import LoginForm from "../components/LoginForm";
@@ -9,9 +9,18 @@ import { getDashboardRoute } from "../utils/getDashboardRoute";
 
 const LoginPage = () => {
   const { user } = useAuthSession();
+  const [searchParams] = useSearchParams();
 
   if (user) {
-    return <Navigate to={getDashboardRoute(user)} replace />;
+    const rawRedirect = searchParams.get("redirect");
+    const safeRedirect =
+      rawRedirect &&
+      rawRedirect.startsWith("/") &&
+      !rawRedirect.startsWith("//")
+        ? rawRedirect
+        : getDashboardRoute(user);
+
+    return <Navigate to={safeRedirect} replace />;
   }
 
   return (

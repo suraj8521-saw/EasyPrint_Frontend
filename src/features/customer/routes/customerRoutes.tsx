@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, type RouteObject } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Navigate, useLocation, type RouteObject } from "react-router-dom";
 
 import MainLayout from "../../../layouts/MainLayout";
 import CustomerDashboardLayout from "../../../layouts/CustomerDashboardLayout";
@@ -25,9 +25,23 @@ const CustomerLazyPage = ({ children }: { children: ReactNode }) => (
   </Suspense>
 );
 
+const CustomerRouteScrollWrapper = ({ children }: { children: ReactNode }) => {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname, search]);
+
+  return <>{children}</>;
+};
+
 export const customerRoutes: RouteObject[] = [
   {
-    element: <CustomerRouteGuard />,
+    element: (
+      <CustomerRouteScrollWrapper>
+        <CustomerRouteGuard />
+      </CustomerRouteScrollWrapper>
+    ),
     children: [
       {
         path: "/scan/:shopCode",

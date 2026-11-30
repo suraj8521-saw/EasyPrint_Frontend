@@ -1,17 +1,22 @@
-import { axiosInstance } from "../../../services";
+import axiosInstance from "../../../services/axiosInstance";
 import {
+  createCheckoutPaymentApi,
   createDraftOrderApi,
   generateCloudinaryUploadSignature,
   getOrCreateDeviceId,
   uploadPdfBlobToCloudinary,
+  validateCouponApi,
+  verifyCheckoutPaymentApi,
 } from "../api/customerCheckoutApi";
 import { fetchPublicShopProfile } from "../api/customerDiscoveryApi";
 import type {
   CartItemRequestPayload,
   CreateDraftOrderPayload,
   DraftOrderResponse,
+  PaymentOrderInitResponse,
   PublicShopProfile,
   StagedCartItem,
+  VerifiedBillSummary,
 } from "../types/customer.types";
 
 export interface TrackOrderParams {
@@ -27,17 +32,13 @@ export interface TrackedOrderStatus {
   createdAt?: string;
 }
 
+export const GUEST_FALLBACK_EMAIL = "guest@easyprint.local";
+
 export const customerService = {
-  /**
-   * 1. Verify shop details by QR / Shop Code
-   */
   verifyShop(shopCode: string): Promise<PublicShopProfile> {
     return fetchPublicShopProfile(shopCode);
   },
 
-  /**
-   * 2. Upload staged PDFs / Photo sheets sequentially and generate verified draft bill
-   */
   async submitPrintBatch(params: {
     shopCode: string;
     items: StagedCartItem[];
@@ -88,9 +89,11 @@ export const customerService = {
 
     onProgress?.("Verifying documents & calculating exact bill...");
 
+    const resolvedEmail = customerEmail?.trim() || GUEST_FALLBACK_EMAIL;
+
     const payload: CreateDraftOrderPayload = {
       shopCode,
-      customerEmail,
+      customerEmail: resolvedEmail,
       uploadSessionToken: currentSessionToken,
       orderCategory: "PRINTING",
       items: uploadedItems,
@@ -100,9 +103,6 @@ export const customerService = {
     return { draft, uploadSessionToken: currentSessionToken };
   },
 
-  /**
-   * 3. Track an order using Order ID + 6-character Private Key (Guest & Customer)
-   */
   async trackOrderByKey({
     orderCode,
     accessKey,
@@ -126,5 +126,69 @@ export const customerService = {
     }
 
     return response.data.data;
+  },
+
+  applyOrderCoupon(params: {
+    shopCode: string;
+    orderId: string;
+    orderCode: string;
+    uploadSessionToken: string;
+    couponCode: string;
+    subTotal: number;
+  }): Promise<VerifiedBillSummary> {
+    return validateCouponApi(params);
+  },
+
+  removeOrderCoupon(params: {
+    shopCode: string;
+    orderId: string;
+    orderCode: string;
+    subTotal: number;
+  }): Promise<VerifiedBillSummary> {
+    return Promise.resolve({
+      orderId: params.orderId,
+      orderCode: params.orderCode,
+      shopCode: params.shopCode,
+      subtotalAmount: params.subTotal,
+      discountAmount: 0,
+      payableAmount: params.subTotal,
+      coupon: null,
+      status: "DRAFT",
+    });
+  },
+
+  createPaymentOrder(params: {
+    uploadSessionToken: string;
+    orderId: string;
+    orderCode: string;
+    couponCode?: string;
+    customerEmail?: string;
+  }): Promise<PaymentOrderInitResponse> {
+    return createCheckoutPaymentApi({
+      ...params,
+      customerEmail: params.customerEmail?.trim() || GUEST_FALLBACK_EMAIL,
+      paymentMethod: "RAZORPAY",
+    });
+  },
+
+  async verifyRazorpayPayment(params: {
+    orderId: string;
+    orderCode: string;
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }): Promise<PaymentOrderInitResponse> {
+    return verifyCheckoutPaymentApi(params);
+  },
+
+  async confirmZeroOrOfflineOrder(params: {
+    orderId: string;
+    orderCode: string;
+  }): Promise<PaymentOrderInitResponse> {
+    return verifyCheckoutPaymentApi({
+      orderId: params.orderId,
+      orderCode: params.orderCode,
+      offlineOrZero: true,
+    });
   },
 };

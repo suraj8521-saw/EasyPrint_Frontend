@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useAuthSession } from "../../auth/api/authQueries";
 import AccountSelectionCard from "./AccountSelectionCard";
-import CustomerAccessModal from "../../customer/components/CustomerAccessModal";
+import CustomerAccessModal from "../../customer/components/access/CustomerAccessModal";
 import { customerData } from "../data/customerData";
 
 const Customer = () => {
