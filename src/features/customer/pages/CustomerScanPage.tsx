@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, QrCode } from "lucide-react";
-import QrScannerBox from "../components/QrScannerBox";
+import { CUSTOMER_THEME } from "../styles/customerTheme";
+import { CustomerCard } from "../components/ui";
+import QrScannerBox from "../components/scanner/QrScannerBox";
 
 const CustomerScanPage = () => {
   const navigate = useNavigate();
@@ -10,15 +12,15 @@ const CustomerScanPage = () => {
       <button
         type="button"
         onClick={() => navigate("/customer/dashboard")}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 transition hover:text-purple-700 dark:text-slate-300 dark:hover:text-purple-400"
+        className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-slate-600 transition hover:text-purple-700 dark:text-slate-300 dark:hover:text-purple-400"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Dashboard
       </button>
 
-      <div className="rounded-3xl border border-purple-200/80 bg-white/95 p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <CustomerCard className="p-6">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+          <div className={`h-11 w-11 rounded-2xl ${CUSTOMER_THEME.iconBoxes.purple}`}>
             <QrCode className="h-6 w-6" />
           </div>
           <div>
@@ -31,12 +33,12 @@ const CustomerScanPage = () => {
           </div>
         </div>
 
-       <QrScannerBox
+        <QrScannerBox
           onShopDetected={(shopCode) =>
             navigate(`/scan/${encodeURIComponent(shopCode)}`)
           }
         />
-      </div>
+      </CustomerCard>
     </div>
   );
 };

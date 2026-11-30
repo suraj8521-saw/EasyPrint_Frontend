@@ -85,6 +85,8 @@ export const useShopkeeperProfileQuery = (enabled = true) => {
     queryFn: getCurrentUser,
     staleTime: 5 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 };
 
